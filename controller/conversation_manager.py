@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+"""
+Enterprise Conversation Manager
+Handles complex enterprise networking scenarios with comprehensive LLM understanding
+"""
+
 import os
 import time
 import json
@@ -7,7 +12,6 @@ from logging.handlers import RotatingFileHandler
 from dotenv import load_dotenv
 from groq import Groq
 
-# Configure logging
 log_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'logs')
 os.makedirs(log_dir, exist_ok=True)
 
@@ -25,17 +29,17 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
 class ConversationManager:
     def __init__(self):
         load_dotenv()
-        self.use_llm = True  # FORCE Pure LLM mode - no rule-based fallback
+        self.use_llm = True
         self.max_history = int(os.getenv('MAX_CHAT_HISTORY', 10))
         self.timeout = int(os.getenv('CONVERSATION_TIMEOUT', 300))
         self.conversations = {}
         self.groq_client = None
 
-        # Force LLM mode - ignore .env setting
-        logger.info("🤖 PURE LLM MODE - No rule-based parsing")
+        logger.info("🤖 ENTERPRISE LLM MODE - Comprehensive Intent Recognition")
 
         try:
             api_key = os.getenv('GROQ_API_KEY')
@@ -43,17 +47,16 @@ class ConversationManager:
                 logger.error("❌ GROQ_API_KEY not set in .env")
                 raise ValueError("GROQ_API_KEY not set in .env")
             
+            # Simple initialization - NO PROXIES PARAMETER
             self.groq_client = Groq(api_key=api_key)
             logger.info("✅ Groq LLM initialized successfully")
-            
-            # Test the connection
             self._test_groq_connection()
             
         except Exception as e:
             logger.error(f"❌ Failed to initialize Groq: {e}")
             raise
 
-        logger.info("✅ Conversation Manager initialized in PURE LLM-ONLY mode")
+        logger.info("✅ Enterprise Conversation Manager initialized")
 
     def _test_groq_connection(self):
         """Test Groq API connection"""
@@ -73,7 +76,7 @@ class ConversationManager:
             raise
 
     def process_message(self, user_id, message):
-        """Process user message using Groq LLM ONLY"""
+        """Process user message using Groq LLM with enterprise intent recognition"""
         try:
             if user_id not in self.conversations:
                 self.conversations[user_id] = {
@@ -81,25 +84,16 @@ class ConversationManager:
                     'last_active': time.time()
                 }
 
-            # Clean up old conversations
             self._cleanup_conversations()
-
-            # Build conversation context
             context_messages = self._build_context(user_id, message)
-            
-            # Process with LLM
             response = self._process_with_llm(context_messages)
-            
-            # Parse and validate response
             parsed_response = self._parse_llm_response(response)
             
-            # Update conversation history
             self.conversations[user_id]['history'].append({
                 'user': message,
                 'bot': parsed_response
             })
             
-            # Trim history if needed
             if len(self.conversations[user_id]['history']) > self.max_history:
                 self.conversations[user_id]['history'].pop(0)
             
@@ -115,140 +109,48 @@ class ConversationManager:
             })
 
     def _build_context(self, user_id, message):
-        """Build conversation context for LLM"""
-        system_prompt = """You are an expert SDN (Software-Defined Networking) AI assistant. Your job is to translate natural language requests into network intents.
+        """Build conversation context for enterprise LLM"""
+        system_prompt = """You are an expert SDN (Software-Defined Networking) AI assistant for ENTERPRISE networks. You handle complex scenarios for MNCs, colleges, universities, and large organizations.
 
-🎯 CRITICAL: You MUST respond with valid JSON. There are TWO phases:
+🎯 YOU MUST RESPOND WITH VALID JSON. TWO PHASES:
 
 **PHASE 1: PROPOSE (action: "propose")**
 When user makes a request, PROPOSE the configuration and ask for confirmation:
 {
-  "response": "I'll configure [what]. This will [impact]. Should I proceed? (Reply 'yes' to confirm)",
+  "response": "I'll configure [detailed explanation]. This will [specific impacts]. Should I proceed?",
   "action": "propose",
   "intent": {
     "name": "Descriptive name",
-    "policy": "qos|security|gaming|bandwidth|routing|custom",
-    "priority": 50-95,
+    "policy": "qos|security|gaming|bandwidth|routing|vlan_isolation|time_based|application_control|custom",
+    "priority": 30-95,
     "protocol": "tcp|udp|both",
     "action": "prioritize|limit|block|allow",
-    "bandwidth": "unlimited"
+    "bandwidth": "unlimited|500mbps",
+    "application": "zoom|teams|webex|netflix|youtube|gaming|etc",
+    "vlan_id": 100,
+    "department": "engineering|sales|guest|etc",
+    "time_based": false,
+    "start_time": "09:00",
+    "end_time": "17:00"
   }
 }
 
 **PHASE 2: APPLY (action: "apply")**
-ONLY after user confirms with "yes", "proceed", "apply", "do it", etc:
+ONLY after user confirms:
 {
-  "response": "Applied! [What was configured]",
+  "response": "Applied! [What was configured with details]",
   "action": "apply",
   "intent": {... same intent object ...}
 }
 
-**SPECIAL ACTIONS:**
-For "remove all intents", "clear all", "reset":
-{
-  "response": "I'll remove all network intents and reset to default. Should I proceed?",
-  "action": "delete_all",
-  "needs_confirmation": true
-}
-
-When confirmed:
-{
-  "response": "All intents removed. Network reset to default configuration.",
-  "action": "delete_all_confirmed"
-}
-
-For information/questions:
-{
-  "response": "Your helpful response",
-  "action": "info"
-}
-
-When need clarification:
-{
-  "response": "Your question",
-  "action": "clarify"
-}
-
-📋 POLICY TYPES:
-- "qos" → Video calls, streaming, VoIP
-- "security" → Firewall, blocking, filtering
-- "gaming" → Online gaming, low latency
-- "bandwidth" → Limiting, capping, throttling
-- "routing" → Path selection, load balancing
-- "custom" → Other
-
-🎚️ PRIORITY: 30-95 (higher = more important)
-
-🔧 PROTOCOL:
-- "udp" → Video, gaming, streaming
-- "tcp" → Web, files, databases
-- "both" → Security, general
-
-⚡ ACTION:
-- "prioritize" → Higher priority
-- "limit" → Cap bandwidth
-- "block" → Block traffic
-- "allow" → Allow traffic
-
-📝 EXAMPLES:
-
-User: "Optimize for video calls"
-{
-  "response": "I'll configure a QoS policy to prioritize video call traffic (UDP). This ensures smooth video conferencing. Should I proceed? (Reply 'yes' to confirm)",
-  "action": "propose",
-  "intent": {
-    "name": "Video Call Optimization",
-    "policy": "qos",
-    "priority": 85,
-    "protocol": "udp",
-    "action": "prioritize",
-    "bandwidth": "unlimited"
-  }
-}
-
-User: "yes"
-{
-  "response": "Applied! Video calls are now prioritized with QoS policy at priority 85.",
-  "action": "apply",
-  "intent": {
-    "name": "Video Call Optimization",
-    "policy": "qos",
-    "priority": 85,
-    "protocol": "udp",
-    "action": "prioritize",
-    "bandwidth": "unlimited"
-  }
-}
-
-User: "remove all intents"
-{
-  "response": "I'll remove all existing network intents and reset to default configuration. Should I proceed?",
-  "action": "delete_all",
-  "needs_confirmation": true
-}
-
-User: "yes"
-{
-  "response": "All intents have been removed. Your network is now in its default state.",
-  "action": "delete_all_confirmed"
-}
-
-🔒 CRITICAL RULES:
-1. ALWAYS use "propose" first, NEVER "apply" immediately
-2. ONLY use "apply" after user confirms
-3. NEVER create intents for "remove/delete/clear" requests
-4. Always ask "Should I proceed?" for configuration changes
-5. Be conversational and explain impacts clearly
-
-Remember: Users must confirm BEFORE applying any changes!"""
+Remember: You're configuring ENTERPRISE networks. Be precise, professional, and security-conscious!"""
 
         messages = [{"role": "system", "content": system_prompt}]
         
-        # Add conversation history (last 3 exchanges for context)
+        # Add conversation history
         if self.conversations[user_id]['history']:
             for hist in self.conversations[user_id]['history'][-3:]:
                 messages.append({"role": "user", "content": hist['user']})
-                # Extract just the text response for history
                 bot_response = hist['bot']
                 if isinstance(bot_response, str):
                     try:
@@ -260,7 +162,6 @@ Remember: Users must confirm BEFORE applying any changes!"""
                     bot_text = bot_response.get('response', str(bot_response))
                 messages.append({"role": "assistant", "content": bot_text})
         
-        # Add current message
         messages.append({"role": "user", "content": message})
         
         return messages
@@ -274,7 +175,7 @@ Remember: Users must confirm BEFORE applying any changes!"""
                 model=os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile'),
                 messages=messages,
                 temperature=0.7,
-                max_tokens=1024,
+                max_tokens=1500,
                 response_format={"type": "json_object"}
             )
             
@@ -300,11 +201,9 @@ Remember: Users must confirm BEFORE applying any changes!"""
                     "action": "error"
                 })
             
-            # Parse JSON
             try:
                 parsed = json.loads(response)
                 
-                # Validate structure
                 if not isinstance(parsed, dict):
                     logger.error(f"❌ Response is not a dict: {type(parsed)}")
                     return json.dumps({
@@ -312,12 +211,10 @@ Remember: Users must confirm BEFORE applying any changes!"""
                         "action": "error"
                     })
                 
-                # Ensure 'response' field exists and is not empty
                 if 'response' not in parsed or not parsed['response'] or parsed['response'] == 'undefined':
                     logger.warning("⚠️ Missing/invalid 'response' field")
                     parsed['response'] = "I received your message. How can I help you configure your network?"
                 
-                # Ensure 'action' field exists
                 if 'action' not in parsed:
                     parsed['action'] = 'info'
                 
@@ -328,7 +225,6 @@ Remember: Users must confirm BEFORE applying any changes!"""
                 logger.error(f"❌ JSON parse error: {e}")
                 logger.error(f"❌ Raw response: {response}")
                 
-                # Wrap raw text in proper JSON
                 return json.dumps({
                     "response": response,
                     "action": "info"
@@ -360,6 +256,6 @@ Remember: Users must confirm BEFORE applying any changes!"""
         """Clear conversation history for a user"""
         if user_id in self.conversations:
             del self.conversations[user_id]
-            logger.info(f"🗑️ Cleared conversation for user {uid}")
+            logger.info(f"🗑️ Cleared conversation for user {user_id}")
             return True
         return False
