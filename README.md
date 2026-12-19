@@ -15,9 +15,55 @@
 [![Socket.IO](https://img.shields.io/badge/Socket.IO-Realtime-18181B?style=flat-square&logo=socketdotio)](https://socket.io/)
 [![Status](https://img.shields.io/badge/Status-Research_Prototype-D97706?style=flat-square)](#engineering-status)
 
-[Architecture](#system-architecture) · [Capabilities](#capabilities) · [Quickstart](#quickstart) · [API](#api-reference) · [Roadmap](#roadmap)
+[Demo](#product-demo) · [Architecture](#system-architecture) · [Capabilities](#capabilities) · [Quickstart](#quickstart) · [API](#api-reference) · [Roadmap](#roadmap)
 
 </div>
+
+---
+
+## Product demo
+
+<p align="center">
+  <img src="assets/screenshots/dashboard.webp" alt="SDN conversational dashboard with persistent history and network metrics" width="100%">
+</p>
+
+<p align="center"><em>The main conversational dashboard — chat history, policy requests, and network status indicators.</em></p>
+
+> Screenshots are from development demonstrations of the interface. Displayed policy status and network metrics are illustrative and do not independently establish traffic enforcement or benchmark performance.
+
+<details>
+<summary><strong>Explore the policy conversation and active intents</strong></summary>
+
+### Conversational policy proposal
+
+![Conversational policy proposal and confirmation example](assets/screenshots/policy-conversation.webp)
+
+The assistant presents a proposed schedule-based restriction and invites conversational confirmation. This illustrates the interaction workflow, not verified schedule enforcement.
+
+### Active intents
+
+![Active network intents table](assets/screenshots/active-intents.webp)
+
+The intents view lists generated policy records, priorities and status. A UI status alone does not prove that the switch enforced the policy.
+
+</details>
+
+<details open>
+<summary><strong>Explore topology and performance monitoring</strong></summary>
+
+### Network topology
+
+![SDN network topology showing a controller, switch and hosts](assets/screenshots/network-topology.webp)
+
+D3.js visualization of the controller, switch and host relationships in a development demonstration.
+
+### Network performance
+
+![Dashboard charts for throughput, latency, packet loss and active flows](assets/screenshots/performance-monitor.webp)
+
+Chart.js time-series views of throughput, latency, packet loss and active flows. Some values are simulated or estimated in the current implementation; these screenshots are not benchmark results.
+
+</details>
 
 ---
 
@@ -150,11 +196,7 @@ The main web interface combines conversational network configuration, intent ins
 | **Flows** | OpenFlow rule and traffic-counter inspection |
 | **Topology** | Network devices, learned hosts and time-series charts |
 
-<!-- Add your own verified screenshots here after committing the images:
-<p align="center">
-  <img src="assets/screenshots/dashboard.png" alt="Conversational SDN dashboard" width="90%">
-</p>
--->
+View the [product demo](#product-demo) for screenshots of these interfaces.
 
 ### Engineering status
 
@@ -343,6 +385,8 @@ Intent-based-SDN-Router/
 ├── web/
 │   ├── index.html              # Main conversational dashboard
 │   └── topology.html           # Topology and performance view
+├── assets/
+│   └── screenshots/          # README demonstration images
 ├── config/
 │   └── controller.yaml         # Controller configuration (legacy/current references)
 ├── scripts/                   # Lab setup and cleanup utilities
